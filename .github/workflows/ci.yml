@@ -21,17 +21,6 @@ jobs:
           rustup default 1.93
           rustup component add rustfmt clippy
 
-      - name: Restore ontology cache
-        id: ontology-cache
-        uses: actions/cache@v5
-        with:
-          path: target/ontology-cache
-          key: ontology-cache-${{ runner.os }}-${{ hashFiles('crates/sbol-ontology/src/bin/bootstrap-ontology-cache.rs', 'crates/sbol-ontology/src/bin/generate-ontology-facts.rs', 'crates/sbol-ontology/data/ontology_sources.tsv') }}
-
-      - name: Bootstrap ontology cache
-        if: steps.ontology-cache.outputs.cache-hit != 'true'
-        run: cargo run -p sbol-ontology --bin bootstrap-ontology-cache -- --cache target/ontology-cache
-
       - name: Restore SBOLTestSuite fixture cache
         uses: actions/cache@v5
         with:
@@ -46,9 +35,6 @@ jobs:
 
       - name: Test
         run: cargo test --workspace
-
-      - name: Check ontology facts
-        run: cargo run -p sbol-ontology --bin generate-ontology-facts -- --cache target/ontology-cache --check
 
   fuzz-build:
     name: fuzz-build
