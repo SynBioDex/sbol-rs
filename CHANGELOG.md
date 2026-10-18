@@ -7,6 +7,8 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-10-18
+
 ### Added
 
 - **`sbol-convert`**: `upgrade` and `upgrade_with` convert a parsed
@@ -14,6 +16,13 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
   same `UpgradeReport` as the text-based functions. They are available
   through the `sbol` crate as `sbol::convert::upgrade` and
   `sbol::convert::upgrade_with`.
+- **Benchmarks**: `benches/scaling/` compares loading, serialization,
+  validation, and peak process memory across sbol-rs, pySBOL3,
+  libSBOLj3, and sboljs3 on synthetic SBOL 3 documents of 10^3 to 10^5
+  objects, with inputs, raw results, provenance, and analysis scripts.
+  `benches/cross-impl/capture/` holds the inputs, paired validation
+  controls, and provenance for the cross-implementation capture, and
+  `sbol-bench` times validation separately from parsing.
 
 ### Changed
 
@@ -32,6 +41,15 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 - **`sbol-py`**: `Sbol2Document.to_sbol3()` converts in memory through
   `sbol_convert::upgrade` instead of serializing to N-Triples and
   parsing the result.
+- **`sbol-ontology`**: the Sequence Ontology source URL names the
+  SO-Ontologies commit that publishes the bundled `2024-11-18` release
+  instead of the mutable PURL. The bundled snapshot is unchanged.
+
+### Fixed
+
+- **`sbol-convert`**: upgrade visits top-level subjects in IRI order
+  when synthesizing `hasNamespace`, so `NamespaceFallback` warnings
+  appear in the same order on every run.
 
 ## [1.0.0] - 2026-07-29
 
@@ -322,7 +340,8 @@ Initial release. All four workspace crates (`sbol`, `sbol-rdf`,
 This was the initial `0.x` development line. Breaking changes between
 minor versions were permitted and called out in the release notes.
 
-[Unreleased]: https://github.com/SynBioDex/sbol-rs/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/SynBioDex/sbol-rs/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/SynBioDex/sbol-rs/releases/tag/v1.1.0
 [1.0.0]: https://github.com/SynBioDex/sbol-rs/releases/tag/v1.0.0
 [0.3.0]: https://github.com/SynBioDex/sbol-rs/releases/tag/v0.3.0
 [0.2.2]: https://github.com/SynBioDex/sbol-rs/releases/tag/v0.2.2

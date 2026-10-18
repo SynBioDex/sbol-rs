@@ -725,7 +725,7 @@ checksum = "dd29631678d6fb0903b69223673e122c32e9ae559d0960a38d574695ebc0ea15"
 
 [[package]]
 name = "sbol-convert"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "sbol-core",
  "sbol-rdf",
@@ -735,7 +735,7 @@ dependencies = [
 
 [[package]]
 name = "sbol-core"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "sbol-rdf",
  "thiserror",
@@ -743,7 +743,7 @@ dependencies = [
 
 [[package]]
 name = "sbol-fasta"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "sbol-rdf",
  "sbol3",
@@ -752,7 +752,7 @@ dependencies = [
 
 [[package]]
 name = "sbol-genbank"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "gb-io",
  "sbol-convert",
@@ -763,7 +763,7 @@ dependencies = [
 
 [[package]]
 name = "sbol-ontology"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "clap",
  "sha2",
@@ -772,7 +772,7 @@ dependencies = [
 
 [[package]]
 name = "sbol-py"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "pyo3",
  "sbol-convert",
@@ -785,7 +785,7 @@ dependencies = [
 
 [[package]]
 name = "sbol-rdf"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "oxjsonld",
  "oxrdf",
@@ -795,7 +795,7 @@ dependencies = [
 
 [[package]]
 name = "sbol-rulegen"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "serde",
  "toml",
@@ -803,7 +803,7 @@ dependencies = [
 
 [[package]]
 name = "sbol-utilities"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "sbol3",
  "thiserror",
@@ -811,7 +811,7 @@ dependencies = [
 
 [[package]]
 name = "sbol2"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "sbol-core",
  "sbol-ontology",
@@ -822,7 +822,7 @@ dependencies = [
 
 [[package]]
 name = "sbol3"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "sbol-core",
  "sbol-ontology",

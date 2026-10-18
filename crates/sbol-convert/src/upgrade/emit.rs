@@ -177,7 +177,15 @@ impl<'a> Engine<'a> {
     }
 
     pub(super) fn emit_synthesized_triples(&mut self) {
-        for (sbol2_iri, sbol2_type) in self.typed_subjects.clone().iter() {
+        // Subjects are visited in IRI order so the warnings and synthesized
+        // triples come out in the same order on every run.
+        let mut typed_subjects: Vec<(String, String)> = self
+            .typed_subjects
+            .iter()
+            .map(|(iri, ty)| (iri.clone(), ty.clone()))
+            .collect();
+        typed_subjects.sort();
+        for (sbol2_iri, sbol2_type) in &typed_subjects {
             if !is_top_level_sbol2(sbol2_type) {
                 continue;
             }
@@ -205,7 +213,9 @@ impl<'a> Engine<'a> {
         // Custom-typed (GenericTopLevel) subjects are SBOL 3 top-levels and
         // need `hasNamespace` too. Their canonical IRI is already computed;
         // derive the namespace the same way as for typed top-levels.
-        for canonical in self.generic_top_levels.clone() {
+        let mut generic_top_levels: Vec<String> = self.generic_top_levels.iter().cloned().collect();
+        generic_top_levels.sort();
+        for canonical in generic_top_levels {
             if self.namespaced_subjects.contains(&canonical) {
                 continue;
             }
