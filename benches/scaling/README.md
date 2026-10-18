@@ -71,7 +71,7 @@ No heap limits or forced garbage collection are used. Other host services
 remain running. Docker pilots affected by shared-VM memory pressure in
 `pilot/` are excluded; `pilot-native/` contains excluded positive controls.
 
-`binary-size.json` records default-feature v1.0.0 CLI release builds, compiler,
+`binary-size.json` records default-feature v1.1.0 CLI release builds, compiler,
 unstripped/stripped sizes, hashes, and system-library dependencies for macOS
 and Linux arm64. Build with `cargo +1.93 build --locked --release -p sbol-cli`,
 copy the executable, then strip the copy. Sizes exclude system libraries and
