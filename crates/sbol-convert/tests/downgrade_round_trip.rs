@@ -410,3 +410,49 @@ fn default_version_some_synthesizes_for_unversioned_sources() {
         "opt-in `Some(\"1\")` must emit sbol2:version triples"
     );
 }
+
+#[test]
+fn fragment_style_sequence_annotation_downgrades_to_valid_iris() {
+    // A non-compliant SBOL 2 document whose SequenceAnnotation identity is a `#` fragment: the IRI has no
+    // displayId-shaped path segment, so the downgrade names the rebuilt SequenceAnnotation itself.
+    let input = r#"<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:sbol="http://sbols.org/v2#">
+  <sbol:ComponentDefinition rdf:about="http://example.org#cd">
+    <sbol:persistentIdentity rdf:resource="http://example.org#cd"/>
+    <sbol:displayId>cd</sbol:displayId>
+    <sbol:type rdf:resource="http://www.biopax.org/release/biopax-level3.owl#DnaRegion"/>
+    <sbol:component>
+      <sbol:Component rdf:about="http://example.org#cd/part">
+        <sbol:persistentIdentity rdf:resource="http://example.org#cd/part"/>
+        <sbol:displayId>part</sbol:displayId>
+        <sbol:definition rdf:resource="http://example.org#part"/>
+        <sbol:access rdf:resource="http://sbols.org/v2#public"/>
+      </sbol:Component>
+    </sbol:component>
+    <sbol:sequenceAnnotation>
+      <sbol:SequenceAnnotation rdf:about="http://example.org#anno">
+        <sbol:persistentIdentity rdf:resource="http://example.org#anno"/>
+        <sbol:displayId>anno</sbol:displayId>
+        <sbol:component rdf:resource="http://example.org#cd/part"/>
+        <sbol:location>
+          <sbol:Range rdf:about="http://example.org#anno/range">
+            <sbol:persistentIdentity rdf:resource="http://example.org#anno/range"/>
+            <sbol:displayId>range</sbol:displayId>
+            <sbol:start>1</sbol:start>
+            <sbol:end>10</sbol:end>
+          </sbol:Range>
+        </sbol:location>
+      </sbol:SequenceAnnotation>
+    </sbol:sequenceAnnotation>
+  </sbol:ComponentDefinition>
+</rdf:RDF>"#;
+    let (document, _report) =
+        sbol_convert::upgrade_from_sbol2(input, sbol3::RdfFormat::RdfXml).expect("upgrade");
+    let (sbol2_graph, _report) = sbol_convert::downgrade(&document).expect("downgrade");
+    let xml = sbol2_graph
+        .write(sbol3::RdfFormat::RdfXml)
+        .expect("every downgraded IRI serializes as RDF/XML");
+    assert!(
+        xml.contains("SequenceAnnotation"),
+        "SequenceAnnotation not rebuilt:\n{xml}"
+    );
+}
