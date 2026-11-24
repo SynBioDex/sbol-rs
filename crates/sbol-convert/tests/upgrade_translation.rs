@@ -512,3 +512,89 @@ fn attachment_properties_upgrade_to_native_sbol3() {
         "native attachment properties must not be archived as unknown backport predicates"
     );
 }
+
+#[test]
+fn versioned_prov_and_measure_children_nest_under_their_parent() {
+    let input = r#"
+@prefix sbol: <http://sbols.org/v2#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix om: <http://www.ontology-of-units-of-measure.org/resource/om-2/> .
+@prefix biopax: <http://www.biopax.org/release/biopax-level3.owl#> .
+
+<https://example.org/lab/act/1>
+    a prov:Activity ;
+    sbol:displayId "act" ;
+    sbol:persistentIdentity <https://example.org/lab/act> ;
+    sbol:version "1" ;
+    prov:qualifiedUsage <https://example.org/lab/act/use/1> ;
+    prov:qualifiedAssociation <https://example.org/lab/act/assoc/1> .
+
+<https://example.org/lab/act/use/1>
+    a prov:Usage ;
+    sbol:displayId "use" ;
+    sbol:persistentIdentity <https://example.org/lab/act/use> ;
+    sbol:version "1" ;
+    prov:entity <https://example.org/lab/cd/1> ;
+    prov:hadRole <http://sbols.org/v2#design> .
+
+<https://example.org/lab/act/assoc/1>
+    a prov:Association ;
+    sbol:displayId "assoc" ;
+    sbol:persistentIdentity <https://example.org/lab/act/assoc> ;
+    sbol:version "1" ;
+    prov:agent <https://example.org/lab/agent/1> .
+
+<https://example.org/lab/agent/1>
+    a prov:Agent ;
+    sbol:displayId "agent" ;
+    sbol:persistentIdentity <https://example.org/lab/agent> ;
+    sbol:version "1" .
+
+<https://example.org/lab/cd/1>
+    a sbol:ComponentDefinition ;
+    sbol:displayId "cd" ;
+    sbol:persistentIdentity <https://example.org/lab/cd> ;
+    sbol:version "1" ;
+    sbol:type biopax:DnaRegion ;
+    sbol:measure <https://example.org/lab/cd/mass/1> .
+
+<https://example.org/lab/cd/mass/1>
+    a om:Measure ;
+    sbol:displayId "mass" ;
+    sbol:persistentIdentity <https://example.org/lab/cd/mass> ;
+    sbol:version "1" ;
+    om:hasNumericalValue "1.5"^^<http://www.w3.org/2001/XMLSchema#float> ;
+    om:hasUnit om:gram .
+"#;
+    let (document, _report) =
+        sbol_convert::upgrade_from_sbol2(input, RdfFormat::Turtle).expect("upgrade");
+    let nt = document.write(RdfFormat::NTriples).expect("serialize");
+    for child in [
+        "https://example.org/lab/1/act/use",
+        "https://example.org/lab/1/act/assoc",
+        "https://example.org/lab/1/cd/mass",
+    ] {
+        assert!(
+            nt.contains(&format!("<{child}> ")),
+            "missing nested child {child} in:\n{nt}"
+        );
+    }
+    document
+        .check()
+        .unwrap_or_else(|report| panic!("validation failed: {report:?}"));
+
+    let (sbol2_graph, _report) = sbol_convert::downgrade(&document).expect("downgrade");
+    let sbol2_nt = sbol2_graph
+        .write(RdfFormat::NTriples)
+        .expect("serialize SBOL 2");
+    for child in [
+        "https://example.org/lab/act/use/1",
+        "https://example.org/lab/act/assoc/1",
+        "https://example.org/lab/cd/mass/1",
+    ] {
+        assert!(
+            sbol2_nt.contains(&format!("<{child}> ")),
+            "downgrade lost {child}:\n{sbol2_nt}"
+        );
+    }
+}
