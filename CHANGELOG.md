@@ -7,6 +7,28 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **`sbol-convert`**: the upgrade nests the children of a versioned PROV
+  Activity (`qualifiedUsage`, `qualifiedAssociation`) and the `measure`
+  children of any object under the parent's SBOL 3 identity, so the result
+  satisfies the child-URL rule (`sbol3-10104`) and downgrades back to the
+  original SBOL 2 IRIs.
+- **`sbol-convert`**: role and type IRIs that are not `identifiers.org`
+  ontology terms are kept exactly as written in both directions; only SO,
+  SBO, and EDAM terms on `identifiers.org` are respelled. A path segment
+  such as `also/` is no longer mistaken for the SO collection segment.
+- **`sbol-convert`**: the downgrade names a rebuilt SequenceAnnotation
+  itself when the recorded original identity has no valid displayId
+  segment (for example a `#` fragment IRI), instead of emitting an IRI the
+  RDF/XML writer rejects.
+- **`sbol-rdf`**: RDF/XML input has CRLF and lone CR line ends folded to
+  LF before parsing, as XML 1.0 (section 2.11) requires, so multi-line
+  literals in CRLF files no longer keep carriage returns.
+- **`sbol-rdf`**: a graph holds each distinct triple once; a triple
+  repeated in the input no longer counts several times (for example as
+  several sequence-feature roles in `sbol2-10527`).
+
 ## [1.1.0] - 2026-10-18
 
 ### Added
