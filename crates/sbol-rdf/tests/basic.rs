@@ -240,3 +240,53 @@ fn preserves_blank_nodes_and_literal_metadata_from_turtle() {
         literal.datatype().as_str() == "http://www.w3.org/2001/XMLSchema#integer"
     }));
 }
+
+#[test]
+fn rdf_xml_line_ends_are_normalized_in_literals() {
+    // XML 1.0 section 2.11: a parser folds CRLF and lone CR to LF before anything else sees the text.
+    let input = "<?xml version=\"1.0\"?>\r\n<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\" \
+                 xmlns:ex=\"https://example.org/\">\r\n  <rdf:Description rdf:about=\"https://example.org/s\">\r\n    \
+                 <ex:note>first line\r\nsecond line\rthird line</ex:note>\r\n  </rdf:Description>\r\n</rdf:RDF>\r\n";
+    let graph = Graph::parse(input, RdfFormat::RdfXml).expect("parse RDF/XML");
+    let literal = graph.triples()[0]
+        .object
+        .as_literal()
+        .expect("literal object");
+    assert_eq!(literal.value(), "first line\nsecond line\nthird line");
+}
+
+#[test]
+fn rdf_xml_character_reference_carriage_returns_are_kept() {
+    // A carriage return written as a character reference is content, not a line end.
+    let input = "<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\" xmlns:ex=\"https://example.org/\">\
+                 <rdf:Description rdf:about=\"https://example.org/s\"><ex:note>a&#13;b</ex:note></rdf:Description></rdf:RDF>";
+    let graph = Graph::parse(input, RdfFormat::RdfXml).expect("parse RDF/XML");
+    assert_eq!(
+        graph.triples()[0]
+            .object
+            .as_literal()
+            .expect("literal")
+            .value(),
+        "a\rb"
+    );
+}
+
+#[test]
+fn repeated_triples_are_held_once() {
+    // An RDF graph is a set of triples: stating one triple several times states it once.
+    let input = "<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\" xmlns:ex=\"https://example.org/\">\
+                 <rdf:Description rdf:about=\"https://example.org/s\">\
+                 <ex:role rdf:resource=\"https://example.org/r\"/><ex:other rdf:resource=\"https://example.org/o\"/>\
+                 <ex:role rdf:resource=\"https://example.org/r\"/><ex:role rdf:resource=\"https://example.org/r\"/>\
+                 </rdf:Description></rdf:RDF>";
+    let graph = Graph::parse(input, RdfFormat::RdfXml).expect("parse RDF/XML");
+    let predicates: Vec<&str> = graph
+        .triples()
+        .iter()
+        .map(|t| t.predicate.as_str())
+        .collect();
+    assert_eq!(
+        predicates,
+        ["https://example.org/role", "https://example.org/other"]
+    );
+}

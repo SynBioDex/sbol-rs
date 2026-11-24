@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use ::oxrdf::{
     BlankNode as OxBlankNode, GraphName, Literal as OxLiteral, NamedNode as OxNamedNode,
     NamedOrBlankNode as OxNamedOrBlankNode, Quad as OxQuad, Term as OxTerm,
@@ -32,6 +34,10 @@ impl RdfBackend for Backend {
             .with_base_iri(DEFAULT_BASE_IRI)
             .expect("DEFAULT_BASE_IRI is a valid absolute IRI");
 
+        let input = match format {
+            RdfFormat::RdfXml => normalize_xml_line_ends(input),
+            _ => Cow::Borrowed(input),
+        };
         for result in parser.for_reader(input.as_bytes()) {
             let quad = result.map_err(ParseError::backend)?;
             if !matches!(quad.graph_name, GraphName::DefaultGraph) {
@@ -61,6 +67,18 @@ impl RdfBackend for Backend {
             .map(|_| ())
             .map_err(|error| IriError::new(value, error))
     }
+}
+
+/// Folds CRLF and lone CR to LF, as an XML processor must before parsing
+/// (XML 1.0, section 2.11). The RDF/XML reader does not do this itself, so
+/// without it a literal spanning lines of a CRLF file keeps its carriage
+/// returns. A carriage return written as the character reference `&#13;` is
+/// content, not a line end, and is unaffected.
+fn normalize_xml_line_ends(input: &str) -> Cow<'_, str> {
+    if !input.contains('\r') {
+        return Cow::Borrowed(input);
+    }
+    Cow::Owned(input.replace("\r\n", "\n").replace('\r', "\n"))
 }
 
 fn oxrdfio_format(format: RdfFormat) -> OxRdfFormat {
