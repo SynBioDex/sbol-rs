@@ -598,3 +598,82 @@ fn versioned_prov_and_measure_children_nest_under_their_parent() {
         );
     }
 }
+
+#[test]
+fn extension_objects_gain_sbol_marker_types() {
+    // SBOL 3.1.0 §6.11: an object of another vocabulary's class (PROV, OM,
+    // custom) carries `sbol:TopLevel` or `sbol:Identified` as well. A plain
+    // nested annotation without SBOL identity stays outside the data model.
+    let input = r#"
+@prefix sbol: <http://sbols.org/v2#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix om: <http://www.ontology-of-units-of-measure.org/resource/om-2/> .
+@prefix biopax: <http://www.biopax.org/release/biopax-level3.owl#> .
+@prefix myapp: <http://myapp.org/> .
+
+<https://example.org/lab/act>
+    a prov:Activity ;
+    sbol:displayId "act" ;
+    sbol:persistentIdentity <https://example.org/lab/act> ;
+    prov:qualifiedUsage <https://example.org/lab/act/use> .
+
+<https://example.org/lab/act/use>
+    a prov:Usage ;
+    sbol:displayId "use" ;
+    sbol:persistentIdentity <https://example.org/lab/act/use> ;
+    prov:entity <https://example.org/lab/cd> .
+
+<https://example.org/lab/sheet>
+    a myapp:Datasheet ;
+    sbol:displayId "sheet" ;
+    sbol:persistentIdentity <https://example.org/lab/sheet> .
+
+<https://example.org/lab/cd>
+    a sbol:ComponentDefinition ;
+    sbol:displayId "cd" ;
+    sbol:persistentIdentity <https://example.org/lab/cd> ;
+    sbol:type biopax:DnaRegion ;
+    prov:wasGeneratedBy <https://example.org/lab/act> ;
+    sbol:measure <https://example.org/lab/cd/mass> ;
+    myapp:information <https://example.org/lab/cd/info> .
+
+<https://example.org/lab/cd/mass>
+    a om:Measure ;
+    sbol:displayId "mass" ;
+    sbol:persistentIdentity <https://example.org/lab/cd/mass> ;
+    om:hasNumericalValue "1.5"^^<http://www.w3.org/2001/XMLSchema#float> ;
+    om:hasUnit om:gram .
+
+<https://example.org/lab/cd/info>
+    a myapp:Information ;
+    myapp:note "plain annotation" .
+"#;
+    let (document, _report) =
+        sbol_convert::upgrade_from_sbol2(input, RdfFormat::Turtle).expect("upgrade");
+    let nt = document.write(RdfFormat::NTriples).expect("serialize");
+    let marker = |iri: &str, class: &str| {
+        format!(
+            "<{iri}> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://sbols.org/v3#{class}> ."
+        )
+    };
+    for (iri, class) in [
+        ("https://example.org/lab/act", "TopLevel"),
+        ("https://example.org/lab/sheet", "TopLevel"),
+        ("https://example.org/lab/act/use", "Identified"),
+        ("https://example.org/lab/cd/mass", "Identified"),
+    ] {
+        assert!(
+            nt.contains(&marker(iri, class)),
+            "{iri} is not typed {class}:\n{nt}"
+        );
+    }
+    for class in ["TopLevel", "Identified"] {
+        assert!(
+            !nt.contains(&marker("https://example.org/lab/cd/info", class)),
+            "plain annotation gained {class}:\n{nt}"
+        );
+    }
+    document
+        .check()
+        .unwrap_or_else(|report| panic!("validation failed: {report:?}"));
+}

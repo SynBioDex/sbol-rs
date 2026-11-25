@@ -26,6 +26,7 @@ impl<'a> Engine<'a> {
             mapsto_reconstructions: HashMap::new(),
             mapsto_constraints: HashSet::new(),
             discarded_subjects: HashSet::new(),
+            extension_objects: HashSet::new(),
             fc_directions: HashMap::new(),
             interface_subjects: HashSet::new(),
             component_splits: HashMap::new(),
@@ -584,6 +585,8 @@ impl<'a> Engine<'a> {
     pub(super) fn discover_unsupported_sbol3_subjects(&mut self) {
         let mut unsupported: HashMap<String, Vec<String>> = HashMap::new();
         let mut supported: HashSet<String> = HashSet::new();
+        let mut extension_typed: HashSet<String> = HashSet::new();
+        let mut marked: HashSet<String> = HashSet::new();
 
         for triple in self.input.rdf_graph().triples() {
             if triple.predicate.as_str() != v3::RDF_TYPE {
@@ -596,7 +599,11 @@ impl<'a> Engine<'a> {
             let subject = subject.as_str();
             let object = object.as_str();
             if !object.starts_with(v3::SBOL_NS) {
+                extension_typed.insert(subject.to_owned());
                 continue;
+            }
+            if is_extension_marker(object) {
+                marked.insert(subject.to_owned());
             }
             if self.sbol2_type_for_subject_type(subject, object).is_some() {
                 supported.insert(subject.to_owned());
@@ -608,10 +615,16 @@ impl<'a> Engine<'a> {
             }
         }
 
+        // An object of another vocabulary's class keeps that class; only its
+        // marker type has no SBOL 2 counterpart.
+        self.extension_objects = marked.intersection(&extension_typed).cloned().collect();
+
         let mut entries: Vec<(String, Vec<String>)> = unsupported
             .into_iter()
-            .filter(|(subject, _)| {
+            .filter(|(subject, types)| {
                 !supported.contains(subject)
+                    && !(self.extension_objects.contains(subject)
+                        && types.iter().all(|t| is_extension_marker(t)))
                     && !self.mapsto_reconstructions.contains_key(subject)
                     && !self.mapsto_constraints.contains(subject)
                     && !self.interface_subjects.contains(subject)

@@ -176,6 +176,36 @@ impl<'a> Engine<'a> {
         }
     }
 
+    /// Types each PROV, OM, or custom-class object as an SBOL 3 `TopLevel`
+    /// or `Identified` (SBOL 3.1.0 §6.11): top-level PROV/OM classes and
+    /// GenericTopLevels are TopLevels, everything else is Identified.
+    fn emit_extension_markers(&mut self) {
+        let mut markers: std::collections::BTreeMap<String, &'static str> =
+            std::collections::BTreeMap::new();
+        let mut subjects: Vec<&String> = self.extension_objects.iter().collect();
+        subjects.sort();
+        for subject in subjects {
+            let canonical = self.identity.rewrite_iri(subject).to_owned();
+            let top_level = self
+                .typed_subjects
+                .get(subject)
+                .is_some_and(|t| is_extension_top_level(t))
+                || self.generic_top_levels.contains(&canonical);
+            markers.entry(canonical).or_insert(if top_level {
+                v3::SBOL_TOP_LEVEL_CLASS
+            } else {
+                v3::SBOL_IDENTIFIED_CLASS
+            });
+        }
+        for (canonical, marker) in markers {
+            self.output_triples.push(Triple {
+                subject: Resource::Iri(Iri::new_unchecked(canonical)),
+                predicate: Iri::from_static(v3::RDF_TYPE),
+                object: Term::Resource(Resource::Iri(Iri::from_static(marker))),
+            });
+        }
+    }
+
     pub(super) fn emit_synthesized_triples(&mut self) {
         // Subjects are visited in IRI order so the warnings and synthesized
         // triples come out in the same order on every run.
@@ -233,6 +263,7 @@ impl<'a> Engine<'a> {
             }
         }
 
+        self.emit_extension_markers();
         self.infer_location_sequences();
         self.synthesize_mapsto_decomposition();
         self.synthesize_interfaces();

@@ -9,6 +9,14 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ### Fixed
 
+- **`sbol-convert`**: PROV, OM, and custom-class objects follow SBOL 3.1.0
+  §6.11 in both directions. The upgrade types each one with SBOL identity
+  `sbol:TopLevel` (Activity, Agent, Plan, OM units and prefixes,
+  GenericTopLevels) or `sbol:Identified` (Usage, Association, Measure, and
+  other nested objects). The downgrade keeps such objects and their own
+  classes, dropping only the marker type, instead of discarding them as an
+  unsupported SBOL 3 class, and gives plain RDF annotations no SBOL 2
+  identity.
 - **`sbol-convert`**: the upgrade nests the children of a versioned PROV
   Activity (`qualifiedUsage`, `qualifiedAssociation`) and the `measure`
   children of any object under the parent's SBOL 3 identity, so the result

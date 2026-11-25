@@ -3,6 +3,12 @@
 
 use super::*;
 
+/// Whether `type_iri` is `sbol3:TopLevel` or `sbol3:Identified`, the types
+/// that place an object of another vocabulary's class in the SBOL data model.
+pub(super) fn is_extension_marker(type_iri: &str) -> bool {
+    type_iri == v3::SBOL_TOP_LEVEL_CLASS || type_iri == v3::SBOL_IDENTIFIED_CLASS
+}
+
 /// Appends `/segment` to `iri`, collapsing a doubled `/` when `iri`
 /// already ends with one.
 pub(super) fn append_segment(iri: &str, segment: &str) -> String {

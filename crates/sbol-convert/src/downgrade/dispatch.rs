@@ -2,6 +2,7 @@
 //! predicate handling, including the Component → ComponentDefinition /
 //! ModuleDefinition classification and the SubComponent routing.
 
+use super::helpers::is_extension_marker;
 use super::*;
 
 impl<'a> Engine<'a> {
@@ -111,6 +112,12 @@ impl<'a> Engine<'a> {
         // type hint.
         if !object_iri.starts_with(v3::SBOL_NS) {
             self.output_triples.push(self.rewrite_triple(triple));
+            return;
+        }
+
+        // SBOL 2 places objects of other vocabularies' classes in its data
+        // model without a marker type.
+        if is_extension_marker(object_iri) && self.extension_objects.contains(&subject_iri) {
             return;
         }
 
