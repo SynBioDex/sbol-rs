@@ -9,6 +9,16 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ### Fixed
 
+- **`sbol2` validation**: three behaviours follow the rule catalog.
+  `sbol2-10224`–`sbol2-10227` (the kind of object a design, build, test, or
+  learn Activity generates) are reported as warnings, as SHOULD-level
+  best-practice rules, instead of errors. `sbol2-13404` (Experiment
+  `experimentalData`) and `sbol2-13506` (Measure `hasUnit`) are checked
+  whether or not completeness checking is on, since neither is gated. An
+  Association `agent` that is missing or not an Agent is reported as
+  `sbol2-12606`, and a `hadPlan` that is missing or not a Plan as
+  `sbol2-12604`; a missing agent was previously reported under the plan
+  rule and plans were not checked.
 - **`sbol-convert`**: PROV, OM, and custom-class objects follow SBOL 3.1.0
   §6.11 in both directions. The upgrade types each one with SBOL identity
   `sbol:TopLevel` (Activity, Agent, Plan, OM units and prefixes,
