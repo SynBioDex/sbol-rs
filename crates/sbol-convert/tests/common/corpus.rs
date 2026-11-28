@@ -12,11 +12,12 @@ use std::sync::OnceLock;
 use std::thread;
 use std::time::{Duration, Instant};
 
-pub const SBOLTESTSUITE_COMMIT: &str = "0044284331b2f915a6e4b9d50e1cbf3ea2f62dcd";
+pub const SBOLTESTSUITE_COMMIT: &str = "f435eb0ff98ecbd931e2331ec277db19b95ef513";
 pub const CACHE_SENTINEL: &str = ".sbol2-fixture-cache-version";
 
-const SBOLTESTSUITE_ARCHIVE_URL: &str = "https://github.com/SynBioDex/SBOLTestSuite/archive/0044284331b2f915a6e4b9d50e1cbf3ea2f62dcd.tar.gz";
+const SBOLTESTSUITE_ARCHIVE_URL: &str = "https://github.com/SynBioDex/SBOLTestSuite/archive/f435eb0ff98ecbd931e2331ec277db19b95ef513.tar.gz";
 const SHARED_ARCHIVE: &str = "../../tests/fixtures/sbol3/.download/SBOLTestSuite.tar.gz";
+const SHARED_SENTINEL: &str = "../../tests/fixtures/sbol3/.sbol-rs-fixture-cache-version";
 const CORPUS_FIXTURE_ROOT: &str = "../../tests/fixtures/sbol2";
 const LOCK_DIR: &str = ".sbol2-fixture-lock";
 const LOCK_WAIT_TIMEOUT: Duration = Duration::from_secs(300);
@@ -31,7 +32,14 @@ pub const CORPUS_DIRS: &[&str] = &["SBOL2", "SBOL2_bp", "SBOL2_ic", "SBOL2_nc"];
 /// produces a directory tree valid for both. Extracting a strict subset
 /// here would let a stale sentinel hide `InvalidFiles` from the `sbol2`
 /// crate's tests.
-const EXTRACT_DIRS: &[&str] = &["SBOL2", "SBOL2_bp", "SBOL2_ic", "SBOL2_nc", "InvalidFiles"];
+const EXTRACT_DIRS: &[&str] = &[
+    "SBOL2",
+    "SBOL2_bp",
+    "SBOL2_ic",
+    "SBOL2_nc",
+    "InvalidFiles",
+    "SBOL2_InvalidFiles",
+];
 
 static CORPUS_ROOT: OnceLock<PathBuf> = OnceLock::new();
 
@@ -115,9 +123,9 @@ fn fetch_fixtures(root: &Path) -> io::Result<()> {
     }
     fs::create_dir_all(&extract_root)?;
 
-    // Reuse the archive the SBOL 3 tests already downloaded when present.
+    // Reuse the archive the SBOL 3 tests downloaded when it is the pinned commit's.
     let shared = Path::new(env!("CARGO_MANIFEST_DIR")).join(SHARED_ARCHIVE);
-    let archive = if shared.is_file() {
+    let archive = if shared.is_file() && shared_archive_is_pinned() {
         shared
     } else {
         let archive = download_root.join("SBOLTestSuite.tar.gz");
@@ -147,6 +155,15 @@ fn fetch_fixtures(root: &Path) -> io::Result<()> {
     }
     fs::remove_dir_all(extract_root)?;
     Ok(())
+}
+
+/// Whether the SBOL 3 fixture cache, and so its downloaded archive, is at the
+/// pinned commit.
+fn shared_archive_is_pinned() -> bool {
+    let sentinel = Path::new(env!("CARGO_MANIFEST_DIR")).join(SHARED_SENTINEL);
+    fs::read_to_string(sentinel)
+        .map(|content| content.trim() == SBOLTESTSUITE_COMMIT)
+        .unwrap_or(false)
 }
 
 fn path_str(path: &Path) -> io::Result<&str> {
