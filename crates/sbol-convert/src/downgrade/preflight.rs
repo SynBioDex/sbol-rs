@@ -622,13 +622,14 @@ impl<'a> Engine<'a> {
         let mut entries: Vec<(String, Vec<String>)> = unsupported
             .into_iter()
             .filter(|(subject, types)| {
-                !supported.contains(subject)
-                    && !(self.extension_objects.contains(subject)
-                        && types.iter().all(|t| is_extension_marker(t)))
-                    && !self.mapsto_reconstructions.contains_key(subject)
-                    && !self.mapsto_constraints.contains(subject)
-                    && !self.interface_subjects.contains(subject)
-                    && !self.discarded_subjects.contains(subject)
+                let keeps_own_class = self.extension_objects.contains(subject)
+                    && types.iter().all(|t| is_extension_marker(t));
+                let handled_elsewhere = supported.contains(subject)
+                    || self.mapsto_reconstructions.contains_key(subject)
+                    || self.mapsto_constraints.contains(subject)
+                    || self.interface_subjects.contains(subject)
+                    || self.discarded_subjects.contains(subject);
+                !(keeps_own_class || handled_elsewhere)
             })
             .collect();
         entries.sort_by(|a, b| a.0.cmp(&b.0));
