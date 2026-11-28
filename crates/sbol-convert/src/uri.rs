@@ -186,48 +186,76 @@ pub(crate) fn create_sbol3_uri(sbol2_uri: &str) -> String {
 // `http://identifiers.org/biomodels.sbo/SBO:<id>`,
 // `http://identifiers.org/edam/<id>`.
 
-fn to_https(uri: &str) -> String {
-    match uri.strip_prefix("http://") {
-        Some(rest) => format!("https://{rest}"),
-        None => uri.to_owned(),
+/// The path of an `identifiers.org` IRI (either scheme), or `None` for any
+/// other IRI. Ontology-term spelling applies only to identifiers.org IRIs;
+/// every other IRI (a lab's own role or type vocabulary, for instance) is
+/// passed through exactly as written.
+fn identifiers_org_path(uri: &str) -> Option<&str> {
+    uri.strip_prefix("https://identifiers.org/")
+        .or_else(|| uri.strip_prefix("http://identifiers.org/"))
+}
+
+/// Removes `prefix` from the start of `path`, ignoring ASCII case.
+fn strip_prefix_ignore_case<'a>(path: &'a str, prefix: &str) -> Option<&'a str> {
+    let head = path.get(..prefix.len())?;
+    head.eq_ignore_ascii_case(prefix)
+        .then(|| &path[prefix.len()..])
+}
+
+/// SBOL 2 → SBOL 3 spelling of an identifiers.org term: `old_prefix` (the
+/// SBOL 2 collection form, e.g. `so/SO:`) becomes `new_prefix` (e.g. `SO:`)
+/// and the scheme becomes https. Other IRIs are returned unchanged.
+fn identifiers_org_2_to_3(uri: &str, old_prefix: &str, new_prefix: &str) -> String {
+    let Some(path) = identifiers_org_path(uri) else {
+        return uri.to_owned();
+    };
+    match strip_prefix_ignore_case(path, old_prefix) {
+        Some(rest) => format!("https://identifiers.org/{new_prefix}{rest}"),
+        None => format!("https://identifiers.org/{path}"),
     }
 }
 
-fn to_http(uri: &str) -> String {
-    match uri.strip_prefix("https://") {
-        Some(rest) => format!("http://{rest}"),
-        None => uri.to_owned(),
+/// SBOL 3 → SBOL 2 spelling of an identifiers.org term: `old_prefix` (the
+/// SBOL 3 compact form, e.g. `SO:`) becomes `new_prefix` (e.g. `so/SO:`) and
+/// the scheme becomes http. Other IRIs are returned unchanged.
+fn identifiers_org_3_to_2(uri: &str, old_prefix: &str, new_prefix: &str) -> String {
+    let Some(path) = identifiers_org_path(uri) else {
+        return uri.to_owned();
+    };
+    match strip_prefix_ignore_case(path, old_prefix) {
+        Some(rest) => format!("http://identifiers.org/{new_prefix}{rest}"),
+        None => format!("http://identifiers.org/{path}"),
     }
 }
 
 /// Sequence Ontology term, SBOL 2 → SBOL 3: drop the `so/` path segment.
 pub(crate) fn convert_so_2_to_3(uri: &str) -> String {
-    to_https(&uri.replace("so/", ""))
+    identifiers_org_2_to_3(uri, "so/SO:", "SO:")
 }
 
 /// Sequence Ontology term, SBOL 3 → SBOL 2: reinstate the `so/` path segment.
 pub(crate) fn convert_so_3_to_2(uri: &str) -> String {
-    to_http(&uri.replace("SO:", "so/SO:"))
+    identifiers_org_3_to_2(uri, "SO:", "so/SO:")
 }
 
 /// Systems Biology Ontology term, SBOL 2 → SBOL 3: drop `biomodels.sbo/`.
 pub(crate) fn convert_sbo_2_to_3(uri: &str) -> String {
-    to_https(&uri.replace("biomodels.sbo/", ""))
+    identifiers_org_2_to_3(uri, "biomodels.sbo/SBO:", "SBO:")
 }
 
 /// Systems Biology Ontology term, SBOL 3 → SBOL 2: reinstate `biomodels.sbo/`.
 pub(crate) fn convert_sbo_3_to_2(uri: &str) -> String {
-    to_http(&uri.replace("SBO:", "biomodels.sbo/SBO:"))
+    identifiers_org_3_to_2(uri, "SBO:", "biomodels.sbo/SBO:")
 }
 
-/// EDAM term, SBOL 2 → SBOL 3: rewrite the `/edam/` path segment to `/edam:`.
+/// EDAM term, SBOL 2 → SBOL 3: rewrite the `edam/` path segment to `edam:`.
 pub(crate) fn convert_edam_2_to_3(uri: &str) -> String {
-    to_https(&uri.replace("/edam/", "/edam:"))
+    identifiers_org_2_to_3(uri, "edam/", "edam:")
 }
 
-/// EDAM term, SBOL 3 → SBOL 2: rewrite `/edam:` back to `/edam/`.
+/// EDAM term, SBOL 3 → SBOL 2: rewrite `edam:` back to `edam/`.
 pub(crate) fn convert_edam_3_to_2(uri: &str) -> String {
-    to_http(&uri.replace("/edam:", "/edam/"))
+    identifiers_org_3_to_2(uri, "edam:", "edam/")
 }
 
 /// Component type, SBOL 2 → SBOL 3, for a type that is not one of the BioPAX
@@ -255,6 +283,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn non_ontology_iris_pass_through_unchanged() {
+        for iri in [
+            "http://wiki.synbiohub.org/wiki/Terms/igem#partType/Regulatory",
+            "https://example.org/lab/roles/also/reporter",
+            "http://example.org/also/SO:0000141",
+        ] {
+            assert_eq!(convert_so_2_to_3(iri), iri);
+            assert_eq!(convert_so_3_to_2(iri), iri);
+            assert_eq!(convert_sbo_2_to_3(iri), iri);
+            assert_eq!(convert_sbo_3_to_2(iri), iri);
+            assert_eq!(convert_edam_2_to_3(iri), iri);
+            assert_eq!(convert_edam_3_to_2(iri), iri);
+        }
+    }
+
+    #[test]
     fn ontology_round_trips() {
         assert_eq!(
             convert_so_2_to_3("http://identifiers.org/so/SO:0000141"),
@@ -280,14 +324,14 @@ mod tests {
             convert_edam_3_to_2("https://identifiers.org/edam:format_1207"),
             "http://identifiers.org/edam/format_1207"
         );
-        // A role that is not an ontology term still gets its scheme toggled.
+        // A role that is not an identifiers.org term is kept exactly as written.
         assert_eq!(
             convert_so_2_to_3("http://parts.igem.org/cgi/pgroup.cgi"),
-            "https://parts.igem.org/cgi/pgroup.cgi"
+            "http://parts.igem.org/cgi/pgroup.cgi"
         );
         assert_eq!(
             convert_so_3_to_2("https://parts.igem.org/cgi/pgroup.cgi"),
-            "http://parts.igem.org/cgi/pgroup.cgi"
+            "https://parts.igem.org/cgi/pgroup.cgi"
         );
     }
 

@@ -297,6 +297,10 @@ struct Engine<'a> {
     /// ComponentReferences whose paired Constraint was missing fields,
     /// which couldn't be reconstructed into a MapsTo.
     discarded_subjects: HashSet<String>,
+    /// Subjects of another vocabulary's class (PROV, OM, custom) that SBOL 3
+    /// places in its data model with an `sbol3:TopLevel` or `sbol3:Identified`
+    /// type (SBOL 3.1.0 §6.11). SBOL 2 needs no such marker type.
+    extension_objects: HashSet<String>,
     /// FunctionalComponent (SBOL 3 SubComponent) IRI → direction
     /// recovered from the enclosing Interface's
     /// input/output/nondirectional triples.

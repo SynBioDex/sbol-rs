@@ -410,3 +410,131 @@ fn default_version_some_synthesizes_for_unversioned_sources() {
         "opt-in `Some(\"1\")` must emit sbol2:version triples"
     );
 }
+
+#[test]
+fn fragment_style_sequence_annotation_downgrades_to_valid_iris() {
+    // A non-compliant SBOL 2 document whose SequenceAnnotation identity is a `#` fragment: the IRI has no
+    // displayId-shaped path segment, so the downgrade names the rebuilt SequenceAnnotation itself.
+    let input = r#"<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:sbol="http://sbols.org/v2#">
+  <sbol:ComponentDefinition rdf:about="http://example.org#cd">
+    <sbol:persistentIdentity rdf:resource="http://example.org#cd"/>
+    <sbol:displayId>cd</sbol:displayId>
+    <sbol:type rdf:resource="http://www.biopax.org/release/biopax-level3.owl#DnaRegion"/>
+    <sbol:component>
+      <sbol:Component rdf:about="http://example.org#cd/part">
+        <sbol:persistentIdentity rdf:resource="http://example.org#cd/part"/>
+        <sbol:displayId>part</sbol:displayId>
+        <sbol:definition rdf:resource="http://example.org#part"/>
+        <sbol:access rdf:resource="http://sbols.org/v2#public"/>
+      </sbol:Component>
+    </sbol:component>
+    <sbol:sequenceAnnotation>
+      <sbol:SequenceAnnotation rdf:about="http://example.org#anno">
+        <sbol:persistentIdentity rdf:resource="http://example.org#anno"/>
+        <sbol:displayId>anno</sbol:displayId>
+        <sbol:component rdf:resource="http://example.org#cd/part"/>
+        <sbol:location>
+          <sbol:Range rdf:about="http://example.org#anno/range">
+            <sbol:persistentIdentity rdf:resource="http://example.org#anno/range"/>
+            <sbol:displayId>range</sbol:displayId>
+            <sbol:start>1</sbol:start>
+            <sbol:end>10</sbol:end>
+          </sbol:Range>
+        </sbol:location>
+      </sbol:SequenceAnnotation>
+    </sbol:sequenceAnnotation>
+  </sbol:ComponentDefinition>
+</rdf:RDF>"#;
+    let (document, _report) =
+        sbol_convert::upgrade_from_sbol2(input, sbol3::RdfFormat::RdfXml).expect("upgrade");
+    let (sbol2_graph, _report) = sbol_convert::downgrade(&document).expect("downgrade");
+    let xml = sbol2_graph
+        .write(sbol3::RdfFormat::RdfXml)
+        .expect("every downgraded IRI serializes as RDF/XML");
+    assert!(
+        xml.contains("SequenceAnnotation"),
+        "SequenceAnnotation not rebuilt:\n{xml}"
+    );
+}
+
+#[test]
+fn marked_extension_objects_survive_downgrade() {
+    // SBOL 3 types PROV and custom-class objects `sbol:TopLevel` /
+    // `sbol:Identified` (SBOL 3.1.0 §6.11). The downgrade keeps the objects
+    // and their own classes, drops only the marker types, and gives a plain
+    // RDF annotation no SBOL 2 identity.
+    let input = r#"
+@prefix sbol: <http://sbols.org/v3#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix ex: <http://example.org/vocab/> .
+
+<https://example.org/lab/act>
+    a sbol:TopLevel , prov:Activity ;
+    sbol:displayId "act" ;
+    sbol:hasNamespace <https://example.org/lab> ;
+    prov:qualifiedUsage <https://example.org/lab/act/use> .
+
+<https://example.org/lab/act/use>
+    a sbol:Identified , prov:Usage ;
+    sbol:displayId "use" ;
+    prov:entity <https://example.org/lab/part> .
+
+<https://example.org/lab/repository>
+    a sbol:TopLevel , ex:Repository ;
+    sbol:displayId "repository" ;
+    sbol:hasNamespace <https://example.org/lab> .
+
+<https://example.org/lab/part>
+    a sbol:Component ;
+    sbol:displayId "part" ;
+    sbol:hasNamespace <https://example.org/lab> ;
+    sbol:type <https://identifiers.org/SBO:0000251> ;
+    prov:wasGeneratedBy <https://example.org/lab/act> ;
+    ex:storedIn <https://example.org/lab/repository> ;
+    ex:note <https://example.org/lab/part/note> .
+
+<https://example.org/lab/part/note>
+    a ex:Note ;
+    ex:text "plain annotation" .
+"#;
+    let document = sbol3::Document::read(input, RdfFormat::Turtle).expect("parse SBOL 3");
+    let (sbol2_graph, report) = sbol_convert::downgrade(&document).expect("downgrade");
+    let nt = sbol2_graph
+        .write(RdfFormat::NTriples)
+        .expect("serialize SBOL 2");
+    let rdf_type = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>";
+    for (iri, class) in [
+        (
+            "https://example.org/lab/act",
+            "http://www.w3.org/ns/prov#Activity",
+        ),
+        (
+            "https://example.org/lab/act/use",
+            "http://www.w3.org/ns/prov#Usage",
+        ),
+        (
+            "https://example.org/lab/repository",
+            "http://example.org/vocab/Repository",
+        ),
+    ] {
+        assert!(
+            nt.contains(&format!("<{iri}> {rdf_type} <{class}> .")),
+            "downgrade lost {iri}:\n{nt}"
+        );
+    }
+    assert!(
+        !nt.contains("http://sbols.org/v3#"),
+        "SBOL 3 terms remain:\n{nt}"
+    );
+    assert!(
+        !nt.contains(
+            "<https://example.org/lab/part/note> <http://sbols.org/v2#persistentIdentity>"
+        ),
+        "plain annotation gained SBOL 2 identity:\n{nt}"
+    );
+    assert!(
+        report.warnings().is_empty(),
+        "unexpected warnings: {:?}",
+        report.warnings()
+    );
+}

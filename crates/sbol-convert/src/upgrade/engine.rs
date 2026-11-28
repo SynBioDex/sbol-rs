@@ -28,6 +28,7 @@ impl<'a> Engine<'a> {
             used_iris: HashSet::new(),
             location_display_id_overrides: HashMap::new(),
             generic_top_levels: HashSet::new(),
+            extension_objects: HashSet::new(),
             report: UpgradeReport::default(),
         }
     }
@@ -126,11 +127,7 @@ impl<'a> Engine<'a> {
                     // SynBioHub's igem2sbol conversion provenance). PROV
                     // top-levels are normative top-levels in SBOL 3 too and
                     // need `hasNamespace` synthesized.
-                    if object.starts_with(v2::SBOL2_NS)
-                        || object == v3::PROV_ACTIVITY
-                        || object == v3::PROV_AGENT_CLASS
-                        || object == v3::PROV_PLAN
-                    {
+                    if object.starts_with(v2::SBOL2_NS) || is_extension_top_level(object) {
                         let should_replace =
                             self.typed_subjects.get(&subject).is_none_or(|existing| {
                                 type_precedence(object) > type_precedence(existing)
@@ -199,7 +196,7 @@ impl<'a> Engine<'a> {
         let has_recognized_type = self
             .typed_subjects
             .values()
-            .any(|t| t.starts_with(v2::SBOL2_NS) || is_prov_top_level(t))
+            .any(|t| t.starts_with(v2::SBOL2_NS) || is_extension_top_level(t))
             || !recognized_typed.is_empty();
         let is_empty = self.input.triples().is_empty();
         if !is_empty && !saw_sbol2_predicate && !has_recognized_type {
@@ -230,6 +227,22 @@ impl<'a> Engine<'a> {
                 self.generic_top_levels.insert(canonical);
             }
         }
+
+        // Subjects with SBOL 2 identity properties and no SBOL 2 class are
+        // objects of another vocabulary (PROV, OM, custom). Plain nested
+        // annotations without identity properties stay outside the SBOL
+        // data model.
+        self.extension_objects = sbol2_identified
+            .iter()
+            .filter(|subject| {
+                (custom_typed.contains(*subject) || recognized_typed.contains(*subject))
+                    && !self
+                        .typed_subjects
+                        .get(*subject)
+                        .is_some_and(|t| t.starts_with(v2::SBOL2_NS))
+            })
+            .cloned()
+            .collect();
 
         // Second pass to resolve SA-with-component: `sbol2:component` is
         // overloaded across CDs and SAs, so we need the rdf:type map from

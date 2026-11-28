@@ -257,7 +257,9 @@ struct TopLevelInfo {
     sbol3: String,
 }
 
-/// SBOL 2 predicates by which a parent owns a child object.
+/// SBOL 2 predicates by which a parent owns a child object, including the
+/// PROV qualified-usage/association children of an Activity and the
+/// `measure` children of any Identified object.
 fn is_sbol2_containment_predicate(predicate: &str) -> bool {
     matches!(
         predicate,
@@ -271,6 +273,9 @@ fn is_sbol2_containment_predicate(predicate: &str) -> bool {
             | v2::SBOL2_PARTICIPATION_PROP
             | v2::SBOL2_MAPS_TO_PROP
             | v2::SBOL2_VARIABLE_COMPONENT_PROP
+            | v2::SBOL2_MEASURE_PROP
+            | v2::PROV_QUALIFIED_USAGE
+            | v2::PROV_QUALIFIED_ASSOCIATION
     )
 }
 

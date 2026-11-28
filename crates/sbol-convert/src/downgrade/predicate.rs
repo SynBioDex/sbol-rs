@@ -290,7 +290,28 @@ impl<'a> Engine<'a> {
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect();
         entries.sort();
+        // Subjects outside the SBOL data model (plain RDF annotations, with no
+        // SBOL 3 type or property) take no SBOL 2 identity.
+        let mut sbol_subjects: HashSet<String> = HashSet::new();
+        for triple in self.input.rdf_graph().triples() {
+            let Some(subject) = triple.subject.as_iri() else {
+                continue;
+            };
+            let predicate = triple.predicate.as_str();
+            if predicate.starts_with(v3::SBOL_NS)
+                || (predicate == v3::RDF_TYPE
+                    && triple
+                        .object
+                        .as_iri()
+                        .is_some_and(|o| o.as_str().starts_with(v3::SBOL_NS)))
+            {
+                sbol_subjects.insert(subject.as_str().to_owned());
+            }
+        }
         for (sbol3_iri, sbol2_iri) in entries {
+            if !sbol_subjects.contains(&sbol3_iri) {
+                continue;
+            }
             // Skip subjects folded into a structural re-synthesis. The
             // synthesizer emits persistentIdentity / version itself
             // (typically at a different IRI). Without this skip the

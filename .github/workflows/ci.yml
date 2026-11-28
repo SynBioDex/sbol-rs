@@ -25,7 +25,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: tests/fixtures/sbol3
-          key: sboltestsuite-${{ runner.os }}-0044284331b2f915a6e4b9d50e1cbf3ea2f62dcd
+          key: sboltestsuite-${{ runner.os }}-f435eb0ff98ecbd931e2331ec277db19b95ef513
 
       - name: Check formatting
         run: cargo fmt --all -- --check

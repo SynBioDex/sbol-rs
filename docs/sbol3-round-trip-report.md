@@ -81,7 +81,7 @@ The report is informational. Conformance gating lives in [`crates/sbol-convert/t
 
 ### `ComponentDefinitionOutput_gl_cd_sa_comp`
 
-- Initial: 125 triples; 2 validation error(s) after upgrade
+- Initial: 125 triples; 0 validation error(s) after upgrade
 - Round-trip: 125 triples
 
 **Round-trip preserves every triple.**
@@ -151,7 +151,7 @@ The report is informational. Conformance gating lives in [`crates/sbol-convert/t
 
 ### `synbiohub/BBa_B0015`
 
-- Initial: 297 triples; 2 validation error(s) after upgrade
+- Initial: 297 triples; 0 validation error(s) after upgrade
 - Round-trip: 297 triples
 
 **Round-trip preserves every triple.**
@@ -179,14 +179,14 @@ The report is informational. Conformance gating lives in [`crates/sbol-convert/t
 
 ### `synbiohub/BBa_F2620`
 
-- Initial: 947 triples; 8 validation error(s) after upgrade
+- Initial: 947 triples; 1 validation error(s) after upgrade
 - Round-trip: 947 triples
 
 **Round-trip preserves every triple.**
 
 ### `synbiohub/BBa_K093005`
 
-- Initial: 244 triples; 2 validation error(s) after upgrade
+- Initial: 244 triples; 0 validation error(s) after upgrade
 - Round-trip: 244 triples
 
 **Round-trip preserves every triple.**

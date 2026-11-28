@@ -543,6 +543,11 @@ struct Engine<'a> {
     /// top-level: its custom `rdf:type` is retained and it receives a
     /// synthesized `sbol3:hasNamespace`.
     generic_top_levels: HashSet<String>,
+    /// Subjects with SBOL 2 identity properties whose only classes come from
+    /// another vocabulary (PROV, OM, custom). SBOL 3 places each in its data
+    /// model with an `sbol3:TopLevel` or `sbol3:Identified` type (SBOL 3.1.0
+    /// §6.11).
+    extension_objects: HashSet<String>,
     report: UpgradeReport,
 }
 
@@ -559,21 +564,36 @@ fn is_top_level_sbol2(sbol2_type: &str) -> bool {
             | v2::SBOL2_EXPERIMENT
             | v2::SBOL2_EXPERIMENTAL_DATA
             | v2::SBOL2_COMBINATORIAL_DERIVATION
-    ) || is_prov_top_level(sbol2_type)
+    ) || is_extension_top_level(sbol2_type)
 }
 
-/// PROV classes that act as SBOL 3 top-level objects (they appear at the
-/// document root and need `sbol3:hasNamespace`). PROV `Association` and
-/// `Usage` are intentionally absent; those are children of `Activity`.
-fn is_prov_top_level(type_iri: &str) -> bool {
+/// PROV and OM classes that act as SBOL 3 top-level objects (they appear at
+/// the document root and need `sbol3:hasNamespace`). PROV `Association` and
+/// `Usage` are absent because they are children of `Activity`, and
+/// `om:Measure` because it is a child of the object it measures.
+fn is_extension_top_level(type_iri: &str) -> bool {
     matches!(
         type_iri,
         v3::PROV_ACTIVITY | v3::PROV_AGENT_CLASS | v3::PROV_PLAN
-    )
+    ) || type_iri.strip_prefix(v3::OM_NS).is_some_and(|name| {
+        matches!(
+            name,
+            "Unit"
+                | "SingularUnit"
+                | "CompoundUnit"
+                | "UnitMultiplication"
+                | "UnitDivision"
+                | "UnitExponentiation"
+                | "PrefixedUnit"
+                | "Prefix"
+                | "SIPrefix"
+                | "BinaryPrefix"
+        )
+    })
 }
 
 fn type_precedence(type_iri: &str) -> u8 {
-    if is_known_sbol2_type(type_iri) || is_prov_top_level(type_iri) {
+    if is_known_sbol2_type(type_iri) || is_extension_top_level(type_iri) {
         2
     } else if type_iri.starts_with(v2::SBOL2_NS) {
         1

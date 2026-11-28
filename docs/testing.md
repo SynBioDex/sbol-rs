@@ -110,6 +110,9 @@ fires), 17 loose (rejected via a related error), 3 parse-rejected, and 50
 deferred (resolver / cross-document, spec-▲, or SHOULD-level cases tracked
 explicitly in `invalid_files_deferred.in`). The full grid is rendered into
 [`sbol2-conformance.md`](sbol2-conformance.md).
+The same test file requires each further case,
+`SBOL2_InvalidFiles/sbol2-NNNNN_<case>.xml`, to make the validator report
+rule `sbol2-NNNNN` itself.
 
 ## Migration round-trip
 
@@ -352,7 +355,7 @@ cargo +nightly fuzz tmin read_turtle fuzz/artifacts/read_turtle/<crash-file>
 SBOL 3 source fixtures (Turtle) are cached under `tests/fixtures/sbol3`
 (gitignored). The first `cargo test` invocation fetches and populates the
 cache from the pinned `SynBioDex/SBOLTestSuite` archive at commit
-`0044284331b2f915a6e4b9d50e1cbf3ea2f62dcd`. The checked-in manifest is
+`f435eb0ff98ecbd931e2331ec277db19b95ef513`. The checked-in manifest is
 [`tests/sbol3_fixtures_manifest.tsv`](../tests/sbol3_fixtures_manifest.tsv).
 The valid-input set is 31 upstream fixtures plus 2 local supplements
 (`experimental_data.ttl`, `variable_feature.ttl`) that exercise features
@@ -361,7 +364,7 @@ the upstream corpus doesn't cover, 33 in total.
 ### SBOL 2 source fixtures
 
 The SBOLTestSuite SBOL 2 corpora (`SBOL2`, `SBOL2_bp`, `SBOL2_ic`,
-`SBOL2_nc`, `InvalidFiles`) bootstrap on demand into
+`SBOL2_nc`, `InvalidFiles`, `SBOL2_InvalidFiles`) bootstrap on demand into
 `tests/fixtures/sbol2/SBOLTestSuite` (gitignored), reusing the same pinned
 archive the SBOL 3 tests download. The hand-written and real-world SBOL 2
 fixtures used by the conversion round-trip are vendored under

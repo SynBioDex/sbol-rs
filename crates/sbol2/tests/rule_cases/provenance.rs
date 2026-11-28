@@ -65,8 +65,25 @@ pub fn cases() -> Vec<RuleCase> {
             body: usage_entity("http://sbols.org/v2#learn", "sbol:Implementation"),
         },
         RuleCase {
-            name: "Association agent reference does not resolve",
+            name: "Association plan refers to a non-Plan object",
             rule: "sbol2-12604",
+            severity: Error,
+            body: r#"<http://ex/assoc> a prov:Association ;
+    sbol:displayId "assoc" ;
+    sbol:persistentIdentity <http://ex/assoc> ;
+    prov:agent <http://ex/agent> ;
+    prov:hadPlan <http://ex/not-plan> .
+<http://ex/agent> a prov:Agent ;
+    sbol:displayId "agent" ;
+    sbol:persistentIdentity <http://ex/agent> .
+<http://ex/not-plan> a sbol:Collection ;
+    sbol:displayId "np" ;
+    sbol:persistentIdentity <http://ex/not-plan> .
+"#,
+        },
+        RuleCase {
+            name: "Association agent reference does not resolve",
+            rule: "sbol2-12606",
             severity: Error,
             body: r#"<http://ex/assoc> a prov:Association ;
     sbol:displayId "assoc" ;
@@ -228,9 +245,9 @@ pub fn positives() -> Vec<PositiveCase> {
             body: usage_entity_positive("http://sbols.org/v2#learn", "sbol:ComponentDefinition"),
         },
         PositiveCase {
-            name: "Association agent resolves to an Agent",
+            name: "Association plan refers to a Plan",
             rule: "sbol2-12604",
-            body: ASSOC_VALID,
+            body: ASSOC_WITH_PLAN,
         },
         PositiveCase {
             name: "Association agent refers to an Agent",
@@ -262,6 +279,19 @@ const ACT_BUILD_ONLY: &str =
 const ACT_TEST_ONLY: &str = activity_body!("http://sbols.org/v2#test", "http://sbols.org/v2#test");
 const ACT_LEARN_ONLY: &str =
     activity_body!("http://sbols.org/v2#learn", "http://sbols.org/v2#learn");
+
+const ASSOC_WITH_PLAN: &str = r#"<http://ex/assoc> a prov:Association ;
+    sbol:displayId "assoc" ;
+    sbol:persistentIdentity <http://ex/assoc> ;
+    prov:agent <http://ex/agent> ;
+    prov:hadPlan <http://ex/plan> .
+<http://ex/agent> a prov:Agent ;
+    sbol:displayId "agent" ;
+    sbol:persistentIdentity <http://ex/agent> .
+<http://ex/plan> a prov:Plan ;
+    sbol:displayId "plan" ;
+    sbol:persistentIdentity <http://ex/plan> .
+"#;
 
 const ASSOC_VALID: &str = r#"<http://ex/assoc> a prov:Association ;
     sbol:displayId "assoc" ;

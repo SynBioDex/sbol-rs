@@ -12,10 +12,10 @@ use std::sync::OnceLock;
 use std::thread;
 use std::time::{Duration, Instant};
 
-pub const SBOLTESTSUITE_COMMIT: &str = "0044284331b2f915a6e4b9d50e1cbf3ea2f62dcd";
+pub const SBOLTESTSUITE_COMMIT: &str = "f435eb0ff98ecbd931e2331ec277db19b95ef513";
 pub const CACHE_SENTINEL: &str = ".sbol-rs-fixture-cache-version";
 
-const SBOLTESTSUITE_ARCHIVE_URL: &str = "https://github.com/SynBioDex/SBOLTestSuite/archive/0044284331b2f915a6e4b9d50e1cbf3ea2f62dcd.tar.gz";
+const SBOLTESTSUITE_ARCHIVE_URL: &str = "https://github.com/SynBioDex/SBOLTestSuite/archive/f435eb0ff98ecbd931e2331ec277db19b95ef513.tar.gz";
 const DEFAULT_FIXTURE_ROOT: &str = "../../tests/fixtures/sbol3";
 const LOCK_DIR: &str = ".sbol-rs-fixture-lock";
 const LOCK_WAIT_TIMEOUT: Duration = Duration::from_secs(300);
