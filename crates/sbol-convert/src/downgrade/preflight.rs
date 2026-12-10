@@ -26,6 +26,7 @@ impl<'a> Engine<'a> {
             mapsto_reconstructions: HashMap::new(),
             mapsto_constraints: HashSet::new(),
             discarded_subjects: HashSet::new(),
+            extension_objects: HashSet::new(),
             fc_directions: HashMap::new(),
             interface_subjects: HashSet::new(),
             component_splits: HashMap::new(),
@@ -479,9 +480,13 @@ impl<'a> Engine<'a> {
                 }
                 v2::BACKPORT_SBOL2_ORIGINAL_SEQUENCE_ANNOTATION_URI => {
                     // The upgrade stamps the original SBOL 2 SequenceAnnotation
-                    // identity; its displayId names the reconstructed SA.
+                    // identity; its displayId names the reconstructed SA. A
+                    // non-compliant identity (e.g. a `#` fragment) has no
+                    // displayId-shaped segment, and the SA is then named like a
+                    // native SBOL 3 one.
                     if let Some(sa_uri) = triple.object.as_iri()
                         && let Some(display_id) = uri::display_id_sbol2(sa_uri.as_str())
+                        && sbol_core::syntax::is_valid_display_id(display_id)
                     {
                         backport_sa_display_ids
                             .entry(subject)
@@ -580,6 +585,8 @@ impl<'a> Engine<'a> {
     pub(super) fn discover_unsupported_sbol3_subjects(&mut self) {
         let mut unsupported: HashMap<String, Vec<String>> = HashMap::new();
         let mut supported: HashSet<String> = HashSet::new();
+        let mut extension_typed: HashSet<String> = HashSet::new();
+        let mut marked: HashSet<String> = HashSet::new();
 
         for triple in self.input.rdf_graph().triples() {
             if triple.predicate.as_str() != v3::RDF_TYPE {
@@ -592,7 +599,11 @@ impl<'a> Engine<'a> {
             let subject = subject.as_str();
             let object = object.as_str();
             if !object.starts_with(v3::SBOL_NS) {
+                extension_typed.insert(subject.to_owned());
                 continue;
+            }
+            if is_extension_marker(object) {
+                marked.insert(subject.to_owned());
             }
             if self.sbol2_type_for_subject_type(subject, object).is_some() {
                 supported.insert(subject.to_owned());
@@ -604,14 +615,21 @@ impl<'a> Engine<'a> {
             }
         }
 
+        // An object of another vocabulary's class keeps that class; only its
+        // marker type has no SBOL 2 counterpart.
+        self.extension_objects = marked.intersection(&extension_typed).cloned().collect();
+
         let mut entries: Vec<(String, Vec<String>)> = unsupported
             .into_iter()
-            .filter(|(subject, _)| {
-                !supported.contains(subject)
-                    && !self.mapsto_reconstructions.contains_key(subject)
-                    && !self.mapsto_constraints.contains(subject)
-                    && !self.interface_subjects.contains(subject)
-                    && !self.discarded_subjects.contains(subject)
+            .filter(|(subject, types)| {
+                let keeps_own_class = self.extension_objects.contains(subject)
+                    && types.iter().all(|t| is_extension_marker(t));
+                let handled_elsewhere = supported.contains(subject)
+                    || self.mapsto_reconstructions.contains_key(subject)
+                    || self.mapsto_constraints.contains(subject)
+                    || self.interface_subjects.contains(subject)
+                    || self.discarded_subjects.contains(subject);
+                !(keeps_own_class || handled_elsewhere)
             })
             .collect();
         entries.sort_by(|a, b| a.0.cmp(&b.0));

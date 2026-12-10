@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use crate::backends::{Backend, DefaultBackend};
 use crate::traits::{RdfGraph, RdfIo};
 use crate::{ParseError, RdfFormat, Triple, WriteError};
@@ -10,7 +12,14 @@ pub struct Graph {
 }
 
 impl Graph {
+    /// Builds a graph from triples. A graph is a set, so a triple stated more
+    /// than once is held once, at the position of its first occurrence.
     pub fn new(triples: Vec<Triple>) -> Self {
+        let mut seen = HashSet::with_capacity(triples.len());
+        let triples = triples
+            .into_iter()
+            .filter(|triple| seen.insert(triple.clone()))
+            .collect();
         Self { triples }
     }
 

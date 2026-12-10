@@ -41,6 +41,13 @@ pub(crate) const BACKPORT_SBOL3_TEMP_SEQUENCE_URI: &str =
 pub(crate) const BACKPORT_SBOL2_LOCATION_SEQUENCE_NULL: &str =
     "https://sbols.org/backport/2_3#sbol2LocationSequenceNull";
 
+/// The SBOL 2 triples of a Location that has no SBOL 3 equivalent on the
+/// SubComponent its SequenceAnnotation collapsed onto, as sorted
+/// [`canonical_nt_line`](crate::upgrade::canonical_nt_line) lines joined by
+/// `\n`. The downgrade parses them back into the SBOL 2 output.
+pub(crate) const BACKPORT_SBOL2_ORIGINAL_LOCATION_RDF: &str =
+    "https://sbols.org/backport/2_3#sbol2OriginalLocationRdf";
+
 /// Marks a `Metadata` child standing in for an SBOL 2 `GenericLocation`
 /// (which has no SBOL 3 Location equivalent).
 pub(crate) const BACKPORT_SBOL2_GENERIC_LOCATION: &str =
@@ -107,6 +114,10 @@ pub(crate) const SBOL2_PARTICIPATION_PROP: &str = "http://sbols.org/v2#participa
 pub(crate) const SBOL2_LOCATION_PROP: &str = "http://sbols.org/v2#location";
 pub(crate) const SBOL2_DEFINITION: &str = "http://sbols.org/v2#definition";
 pub(crate) const SBOL2_VARIABLE_COMPONENT_PROP: &str = "http://sbols.org/v2#variableComponent";
+pub(crate) const SBOL2_MEASURE_PROP: &str = "http://sbols.org/v2#measure";
+pub(crate) const PROV_QUALIFIED_USAGE: &str = "http://www.w3.org/ns/prov#qualifiedUsage";
+pub(crate) const PROV_QUALIFIED_ASSOCIATION: &str =
+    "http://www.w3.org/ns/prov#qualifiedAssociation";
 pub(crate) const SBOL2_OPERATOR: &str = "http://sbols.org/v2#operator";
 pub(crate) const SBOL2_VARIABLE: &str = "http://sbols.org/v2#variable";
 pub(crate) const SBOL2_VARIANT: &str = "http://sbols.org/v2#variant";

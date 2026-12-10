@@ -7,6 +7,53 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **`sbol-convert`**: a Location with no valid SBOL 3 form on the
+  SubComponent its SequenceAnnotation collapses onto (a `GenericLocation`, or
+  a `Range` ending past its Sequence's elements) is no longer emitted there
+  as a bare `sbol3:Location` or an out-of-bounds Range. The upgrade keeps its
+  SBOL 2 triples, with its SequenceAnnotation's, under the new
+  `backport:sbol2OriginalLocationRdf` predicate and reports
+  `UpgradeWarning::LocationPreservedAsBackport`; the downgrade restores them.
+- **`sbol2` validation**: three behaviours follow the rule catalog.
+  `sbol2-10224`–`sbol2-10227` (the kind of object a design, build, test, or
+  learn Activity generates) are reported as warnings, as SHOULD-level
+  best-practice rules, instead of errors. `sbol2-13404` (Experiment
+  `experimentalData`) and `sbol2-13506` (Measure `hasUnit`) are checked
+  whether or not completeness checking is on, since neither is gated. An
+  Association `agent` that is missing or not an Agent is reported as
+  `sbol2-12606`, and a `hadPlan` that is missing or not a Plan as
+  `sbol2-12604`; a missing agent was previously reported under the plan
+  rule and plans were not checked.
+- **`sbol-convert`**: PROV, OM, and custom-class objects follow SBOL 3.1.0
+  §6.11 in both directions. The upgrade types each one with SBOL identity
+  `sbol:TopLevel` (Activity, Agent, Plan, OM units and prefixes,
+  GenericTopLevels) or `sbol:Identified` (Usage, Association, Measure, and
+  other nested objects). The downgrade keeps such objects and their own
+  classes, dropping only the marker type, instead of discarding them as an
+  unsupported SBOL 3 class, and gives plain RDF annotations no SBOL 2
+  identity.
+- **`sbol-convert`**: the upgrade nests the children of a versioned PROV
+  Activity (`qualifiedUsage`, `qualifiedAssociation`) and the `measure`
+  children of any object under the parent's SBOL 3 identity, so the result
+  satisfies the child-URL rule (`sbol3-10104`) and downgrades back to the
+  original SBOL 2 IRIs.
+- **`sbol-convert`**: role and type IRIs that are not `identifiers.org`
+  ontology terms are kept exactly as written in both directions; only SO,
+  SBO, and EDAM terms on `identifiers.org` are respelled. A path segment
+  such as `also/` is no longer mistaken for the SO collection segment.
+- **`sbol-convert`**: the downgrade names a rebuilt SequenceAnnotation
+  itself when the recorded original identity has no valid displayId
+  segment (for example a `#` fragment IRI), instead of emitting an IRI the
+  RDF/XML writer rejects.
+- **`sbol-rdf`**: RDF/XML input has CRLF and lone CR line ends folded to
+  LF before parsing, as XML 1.0 (section 2.11) requires, so multi-line
+  literals in CRLF files no longer keep carriage returns.
+- **`sbol-rdf`**: a graph holds each distinct triple once; a triple
+  repeated in the input no longer counts several times (for example as
+  several sequence-feature roles in `sbol2-10527`).
+
 ## [1.1.0] - 2026-10-18
 
 ### Added

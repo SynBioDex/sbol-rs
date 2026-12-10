@@ -22,6 +22,26 @@ impl<'a> Engine<'a> {
         self.emit_fc_directions();
         self.emit_backport_metadata();
         self.emit_component_instance_defaults();
+        self.restore_original_locations();
+    }
+
+    /// Adds back the SBOL 2 triples the upgrade kept under
+    /// `sbol2OriginalLocationRdf` for Locations with no SBOL 3 form on their
+    /// SubComponent. A value that does not parse as N-Triples is skipped.
+    pub(super) fn restore_original_locations(&mut self) {
+        let mut restored: Vec<Triple> = Vec::new();
+        for triple in self.input.rdf_graph().triples() {
+            if triple.predicate.as_str() != v2::BACKPORT_SBOL2_ORIGINAL_LOCATION_RDF {
+                continue;
+            }
+            let Some(literal) = triple.object.as_literal() else {
+                continue;
+            };
+            if let Ok(graph) = Graph::parse(literal.value(), sbol_rdf::RdfFormat::NTriples) {
+                restored.extend(graph.triples().iter().cloned());
+            }
+        }
+        self.output_triples.extend(restored);
     }
 
     /// Re-emits the SBOL 2 MapsTo for every ComponentReference + Constraint

@@ -175,7 +175,7 @@ Every one of the 222 machine-checkable rules has at least one negative fixture (
 | sbol2-12603 | 12.8.2 | Error | Must | 1 | 1 |
 | sbol2-12604 | 12.8.2 | Configurable | Must | 1 | 1 |
 | sbol2-12605 | 12.8.2 | Error | Must | 1 | 1 |
-| sbol2-12606 | 12.8.2 | Configurable | Must | 1 | 1 |
+| sbol2-12606 | 12.8.2 | Configurable | Must | 2 | 1 |
 | sbol2-12701 | 12.8.4 | Error | Must | 1 | 1 |
 | sbol2-12801 | 12.8.5 | Error | Must | 1 | 1 |
 | sbol2-12901 | 7.11 | Error | Must | 1 | 1 |
@@ -229,4 +229,4 @@ Every one of the 222 machine-checkable rules has at least one negative fixture (
 | sbol2-13505 | 13.2.1 | Configurable | Should | 1 | 1 |
 | sbol2-13506 | 13.2.1 | Error | Must | 1 | 1 |
 
-Totals: 222 machine-checkable rules, 222 negative cases, 222 positive cases.
+Totals: 222 machine-checkable rules, 223 negative cases, 222 positive cases.

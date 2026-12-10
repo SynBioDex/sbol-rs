@@ -8,6 +8,9 @@
 //! Files the validator does not yet reject are listed in `DEFERRED` with the
 //! rule they exercise, so the strict set is explicit and grows over time
 //! rather than the whole assertion being loosened.
+//!
+//! `SBOL2_InvalidFiles/sbol2-NNNNN_<case>.xml` holds further cases, each of
+//! which must make the validator report rule `sbol2-NNNNN` itself.
 
 mod common;
 
@@ -90,4 +93,32 @@ fn every_invalid_file_is_rejected() {
         "these invalid files validated clean and are not in the deferred allowlist: {unexpectedly_clean:#?}"
     );
     assert!(strict >= 1, "expected at least one strict rule match");
+}
+
+fn supplementary_rule(name: &str) -> Option<String> {
+    let number = name.strip_prefix("sbol2-")?.split('_').next()?;
+    Some(format!("sbol2-{number}"))
+}
+
+#[test]
+fn every_supplementary_invalid_file_fires_its_rule() {
+    let all_on = ValidationConfig::all_on();
+    let files = xml_files("SBOL2_InvalidFiles");
+    assert!(!files.is_empty(), "SBOL2_InvalidFiles holds no files");
+
+    let mut silent: Vec<String> = Vec::new();
+    for path in files {
+        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        let expected = supplementary_rule(&name)
+            .unwrap_or_else(|| panic!("{name} is not named after a validation rule"));
+        let doc = read_xml(&path).unwrap_or_else(|error| panic!("{name} failed to parse: {error}"));
+        let report = doc.validate_with_config(&all_on);
+        if !report.issues().iter().any(|issue| issue.rule == expected) {
+            silent.push(format!("{name} (expected {expected})"));
+        }
+    }
+    assert!(
+        silent.is_empty(),
+        "these files did not fire the rule they are named after: {silent:#?}"
+    );
 }

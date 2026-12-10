@@ -159,13 +159,40 @@ fn logical(lines: &BTreeSet<String>) -> BTreeSet<String> {
             !(subject_iri(line).is_some_and(|s| rename.contains_key(s)) && is_display_id(line))
         })
         .map(|line| {
-            let mut out = line.clone();
+            let mut out = scheme_neutral_vocabulary(line);
             for (iri, key) in &rename {
                 out = out.replace(&format!("<{iri}>"), &format!("<{key}>"));
             }
             out
         })
         .collect()
+}
+
+/// Known divergence: the reference toggles http/https on *every* role and
+/// type IRI (its SO-term rewrite runs on all of them), so a lab's own
+/// vocabulary such as `http://parts.igem.org/...` changes scheme. sbol-rs
+/// rewrites only identifiers.org ontology terms and keeps every other IRI as
+/// written. Comparison ignores the scheme of non-identifiers.org role/type
+/// objects; everything else, including identifiers.org terms, must match.
+fn scheme_neutral_vocabulary(line: &str) -> String {
+    const VOCABULARY_PREDICATES: [&str; 4] = [
+        "<http://sbols.org/v3#role>",
+        "<http://sbols.org/v2#role>",
+        "<http://sbols.org/v3#type>",
+        "<http://sbols.org/v2#type>",
+    ];
+    for predicate in VOCABULARY_PREDICATES {
+        if let Some((head, object)) = line.split_once(&format!(" {predicate} ")) {
+            let neutral = object
+                .strip_prefix("<https://")
+                .or_else(|| object.strip_prefix("<http://"))
+                .filter(|_| !object.contains("://identifiers.org/"));
+            if let Some(rest) = neutral {
+                return format!("{head} {predicate} <//{rest}");
+            }
+        }
+    }
+    line.to_owned()
 }
 
 /// Whether an IRI's final path segment is an SBOL 2 version (a leading-digit

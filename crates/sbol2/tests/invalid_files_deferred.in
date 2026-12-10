@@ -6,10 +6,11 @@
 //
 //   - SHOULD-level best practice: the rule runs but emits at warning severity,
 //     so the corpus fixture is not an error-match. The conformance suite
-//     asserts these against the SBOL2_bp corpus as warnings. Covers 10302,
-//     10407, 10511, 10518, 10520, 10523, 10525, 10527, 10528, 10529, 10706,
-//     10707, 10711, 10712, 10903, 11412, 11507, 11511, 11905, 11907, 12007,
-//     12408, 12909, 12910, 12911, 12912, 12913, 13006, 13018, 13019, 13020,
+//     asserts these against the SBOL2_bp corpus as warnings. Covers 10224,
+//     10225, 10226, 10227, 10302, 10407, 10511, 10518, 10520, 10523, 10525,
+//     10527, 10528, 10529, 10706, 10707, 10711, 10712, 10903, 11412, 11507,
+//     11511, 11905, 11907, 12007, 12408, 12409, 12411, 12504, 12505, 12506,
+//     12507, 12909, 12910, 12911, 12912, 12913, 13006, 13018, 13019, 13020,
 //     13021, 13022, 13206, 13505.
 //
 //   - MachineUncheckable (▲): the rule requires cross-document resolution and
@@ -31,6 +32,10 @@
 // reader and resolver support grows.
 [
     "sbol2-10106",
+    "sbol2-10224",
+    "sbol2-10225",
+    "sbol2-10226",
+    "sbol2-10227",
     "sbol2-10302",
     "sbol2-10307",
     "sbol2-10407",
@@ -59,6 +64,12 @@
     "sbol2-12301",
     "sbol2-12303",
     "sbol2-12408",
+    "sbol2-12409",
+    "sbol2-12411",
+    "sbol2-12504",
+    "sbol2-12505",
+    "sbol2-12506",
+    "sbol2-12507",
     "sbol2-12908",
     "sbol2-12909",
     "sbol2-12910",
