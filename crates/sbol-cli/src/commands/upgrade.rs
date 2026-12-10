@@ -233,6 +233,10 @@ fn format_upgrade_warning(warning: &UpgradeWarning) -> String {
             "location <{location}> on component <{component}> has no inferable sbol3:hasSequence \
              (component owns {sequence_count} sequences — need exactly 1)"
         ),
+        UpgradeWarning::LocationPreservedAsBackport { location } => format!(
+            "location <{location}> has no SBOL 3 form on its SubComponent; \
+             upgrade kept its SBOL 2 triples as backport RDF"
+        ),
         UpgradeWarning::IdentityCollision { canonical, sources } => format!(
             "{} distinct SBOL 2 subjects canonicalize to <{canonical}>; the SBOL 3 output \
              merges their triples into a single subject. Sources: {}",
@@ -299,6 +303,10 @@ fn format_upgrade_report_json(report: &UpgradeReport) -> String {
                 "location": location,
                 "component": component,
                 "sequence_count": sequence_count,
+            }),
+            UpgradeWarning::LocationPreservedAsBackport { location } => json!({
+                "kind": "location_preserved_as_backport",
+                "location": location,
             }),
             UpgradeWarning::IdentityCollision { canonical, sources } => json!({
                 "kind": "identity_collision",

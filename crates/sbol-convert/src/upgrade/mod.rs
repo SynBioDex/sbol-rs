@@ -130,6 +130,13 @@ pub enum UpgradeWarning {
         component: String,
         sequence_count: usize,
     },
+    /// A Location under a SequenceAnnotation that collapsed onto a
+    /// SubComponent has no valid SBOL 3 form there: it is a
+    /// `GenericLocation`, or a `Range` that ends past its Sequence's
+    /// elements. The Location is left off the SubComponent and its SBOL 2
+    /// triples are kept under the `sbol2OriginalLocationRdf` backport
+    /// predicate, from which the downgrade restores them.
+    LocationPreservedAsBackport { location: String },
     /// Two or more distinct SBOL 2 subjects in the input share a
     /// canonical SBOL 3 IRI after version-stripping. For example,
     /// `<lab/foo/1>` (whose canonical is `<lab/foo>`) and

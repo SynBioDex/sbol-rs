@@ -265,6 +265,7 @@ impl<'a> Engine<'a> {
 
         self.emit_extension_markers();
         self.infer_location_sequences();
+        self.preserve_unrepresentable_locations();
         self.synthesize_mapsto_decomposition();
         self.synthesize_interfaces();
     }
@@ -671,6 +672,100 @@ impl<'a> Engine<'a> {
         }
     }
 
+    /// Moves each Location that a collapsed SequenceAnnotation would put on
+    /// a SubComponent, but that has no valid SBOL 3 form there, into backport
+    /// RDF on that SubComponent. Such a Location is a `GenericLocation`, or a
+    /// `Range` whose end lies past the elements of its Sequence. The backport
+    /// literal holds the Location's SBOL 2 triples, its SequenceAnnotation's
+    /// triples (less its other Locations), and the parent's
+    /// `sequenceAnnotation` link, so the downgrade can restore all of them.
+    pub(super) fn preserve_unrepresentable_locations(&mut self) {
+        if !self.options.preserve_backport {
+            return;
+        }
+        let mut properties: HashMap<String, HashMap<String, Term>> = HashMap::new();
+        for triple in &self.output_triples {
+            if let Some(subject) = triple.subject.as_iri() {
+                properties
+                    .entry(subject.as_str().to_owned())
+                    .or_default()
+                    .insert(triple.predicate.as_str().to_owned(), triple.object.clone());
+            }
+        }
+
+        let mut pairs: Vec<(String, String)> = self
+            .location_to_sa
+            .iter()
+            .map(|(location, annotation)| (location.clone(), annotation.clone()))
+            .collect();
+        pairs.sort();
+        let mut affected: HashSet<String> = HashSet::new();
+        let mut backport: Vec<Triple> = Vec::new();
+        for (location, annotation) in pairs {
+            let Some(feature) = self.sa_to_subcomponent.get(&annotation).cloned() else {
+                continue;
+            };
+            let canonical_location = self.identity.rewrite_iri(&location).to_owned();
+            let record = properties.get(&canonical_location);
+            match self.typed_subjects.get(&location).map(String::as_str) {
+                Some(v2::SBOL2_GENERIC_LOCATION) => {}
+                Some(v2::SBOL2_RANGE) => {
+                    if !range_exceeds_sequence(record, &properties) {
+                        continue;
+                    }
+                }
+                _ => continue,
+            }
+
+            let mut lines: Vec<String> = self
+                .input
+                .triples()
+                .iter()
+                .filter(|triple| {
+                    let subject = triple.subject.as_iri().map(Iri::as_str);
+                    let predicate = triple.predicate.as_str();
+                    let object = triple.object.as_iri().map(Iri::as_str);
+                    subject == Some(location.as_str())
+                        || (subject == Some(annotation.as_str())
+                            && (predicate != v2::SBOL2_LOCATION_PROP
+                                || object == Some(location.as_str())))
+                        || (predicate == v2::SBOL2_SEQUENCE_ANNOTATION_PROP
+                            && object == Some(annotation.as_str()))
+                })
+                .map(canonical_nt_line)
+                .collect();
+            lines.sort();
+            lines.dedup();
+
+            backport.push(Triple {
+                subject: Resource::Iri(Iri::new_unchecked(
+                    self.identity.rewrite_iri(&feature).to_owned(),
+                )),
+                predicate: Iri::from_static(v2::BACKPORT_SBOL2_ORIGINAL_LOCATION_RDF),
+                object: Term::Literal(sbol_rdf::Literal::simple(lines.join("\n"))),
+            });
+            affected.insert(canonical_location);
+            self.report
+                .push(UpgradeWarning::LocationPreservedAsBackport { location });
+        }
+
+        if affected.is_empty() {
+            return;
+        }
+        self.output_triples.retain(|triple| {
+            let subject = triple.subject.as_iri().map(Iri::as_str);
+            if subject.is_some_and(|s| affected.contains(s)) {
+                return false;
+            }
+            !(triple.predicate.as_str() == v3::SBOL_HAS_LOCATION
+                && triple
+                    .object
+                    .as_iri()
+                    .is_some_and(|o| affected.contains(o.as_str())))
+        });
+        self.output_triples.extend(backport);
+    }
+
     fn push_location_sequence(&mut self, location: &str, sequence: &str) {
         self.output_triples.push(Triple {
             subject: Resource::Iri(Iri::new_unchecked(location.to_owned())),
@@ -702,4 +797,34 @@ impl<'a> Engine<'a> {
         });
         None
     }
+}
+
+/// Whether a converted Range ends past the elements of the Sequence it
+/// references. A Range whose Sequence, elements, or end is missing or
+/// unparseable is not judged to exceed it.
+fn range_exceeds_sequence(
+    record: Option<&HashMap<String, Term>>,
+    properties: &HashMap<String, HashMap<String, Term>>,
+) -> bool {
+    let Some(record) = record else {
+        return false;
+    };
+    let Some(sequence) = record.get(v3::SBOL_HAS_SEQUENCE).and_then(Term::as_iri) else {
+        return false;
+    };
+    let Some(elements) = properties
+        .get(sequence.as_str())
+        .and_then(|sequence| sequence.get(v3::SBOL_ELEMENTS))
+        .and_then(Term::as_literal)
+    else {
+        return false;
+    };
+    let Some(end) = record
+        .get(v3::SBOL_END)
+        .and_then(Term::as_literal)
+        .and_then(|end| end.value().trim().parse::<i64>().ok())
+    else {
+        return false;
+    };
+    end > elements.value().chars().count() as i64
 }

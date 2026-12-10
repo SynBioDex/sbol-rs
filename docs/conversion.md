@@ -220,8 +220,9 @@ like:
 
 These triples are **not** part of SBOL 3: they are round-trip metadata that
 downstream SBOL 3 consumers can safely ignore, and the validator does. The
-namespace defines eight terms; `sbol-rs` writes five on the way up and reads
-four back on the way down (identical to the reference):
+reference vocabulary defines eight terms, and `sbol-rs` adds
+`sbol2OriginalLocationRdf`. `sbol-rs` writes six on the way up and reads five
+back on the way down:
 
 | Backport term | Written on upgrade | Read on downgrade | What it records |
 |---|:---:|:---:|---|
@@ -229,6 +230,7 @@ four back on the way down (identical to the reference):
 | `sbol2OriginalSequenceAnnotationURI` | ✓ | ✓ | The identity of an SBOL 2 SequenceAnnotation [collapsed onto a SubComponent](#reversible-structural-collapses), so the downgrade restores its displayId |
 | `sbol3TempSequenceURI` | ✓ | ✓ | An empty Sequence synthesized so every SBOL 3 Location has one; dropped on downgrade |
 | `sbol2LocationSequenceNull` | ✓ | ✓ | Marks a Location whose SBOL 2 source carried no sequence, so the downgrade doesn't re-emit one |
+| `sbol2OriginalLocationRdf` | ✓ | ✓ | The SBOL 2 triples of a Location with no valid SBOL 3 form on the SubComponent its SequenceAnnotation [collapsed onto](#reversible-structural-collapses), as N-Triples text; the downgrade restores them. Not part of the reference vocabulary |
 | `sbol2OriginatesFromModule` | ✓ | ✓ | Marks a SubComponent derived from an SBOL 2 `Module`, so it downgrades to `Module` rather than `FunctionalComponent` |
 | `sbol2GenericLocation` / `sbol2Entity` / `sbol2MapstoOriginInFC` | | | Defined by the reference vocabulary; not yet exercised by `sbol-rs` |
 
@@ -241,6 +243,8 @@ reading this term back.
 SBOL 3 made several SBOL 2 idioms more compact. The upgrade folds them down; the downgrade re-emits the SBOL 2 shape.
 
 **SequenceAnnotation that references a component.** SBOL 2 expresses "this sub-part lives at positions 100–200" as a SequenceAnnotation wrapping a Component reference and a Location. SBOL 3 collapses this: the SubComponent itself carries the locations directly. On upgrade, the SA's locations migrate to the SubComponent and the SA's identity is recorded as `backport:sbol2OriginalSequenceAnnotationURI`. On downgrade, the SequenceAnnotation is rebuilt — its displayId restored from that hint when present, otherwise synthesized as `{subComponent}_{firstLocation}` (matching the reference).
+
+Two kinds of Location have no valid SBOL 3 form on such a SubComponent: a `GenericLocation` (SBOL 3 has no concrete Location class for it) and a `Range` whose end lies past the elements of its Sequence. The upgrade leaves these off the SubComponent and stores, under `backport:sbol2OriginalLocationRdf` on the SubComponent, the Location's SBOL 2 triples, its SequenceAnnotation's triples, and the parent's `sbol2:sequenceAnnotation` link, as sorted [`canonical_nt_line`](https://docs.rs/sbol-convert/latest/sbol_convert/fn.canonical_nt_line.html) lines joined by newlines. Each such Location raises `UpgradeWarning::LocationPreservedAsBackport`. The downgrade parses the stored triples back into its SBOL 2 output. A SequenceAnnotation without a `component` becomes a SequenceFeature as usual, and its Locations are unaffected.
 
 **MapsTo.** SBOL 2's `MapsTo` (mapping a sub-component's port to a parent context) decomposes in SBOL 3 into a `ComponentReference` (carrying `inChildOf` + `refersTo`) plus a `Constraint` (carrying `subject` + `object` + `restriction`). On downgrade, the pair is matched and the original `<sbol2:MapsTo>` is rebuilt under the carrier SubComponent. The refinement (`useLocal` / `useRemote` / `verifyIdentical`) is recovered from the Constraint's restriction and the ComponentReference's subject/object position per SBOL 3.1.0 §10.2.
 
@@ -264,8 +268,9 @@ Some triples don't survive SBOL 2 → 3 → 2 byte-for-byte. These are documente
 - **Generic locations and FC-owned MapsTo provenance.** The reference defines
   `sbol2GenericLocation`, `sbol2Entity`, and `sbol2MapstoOriginInFC` for a few
   edge cases (a Location with no coordinates, a MapsTo owned by a
-  FunctionalComponent). `sbol-rs` does not yet emit these; no fixture in the
-  differential corpus exercises them.
+  FunctionalComponent). `sbol-rs` does not emit these. A `GenericLocation` on a
+  collapsed SequenceAnnotation is kept through `sbol2OriginalLocationRdf`
+  instead; one on a SequenceFeature still upgrades to a bare `sbol3:Location`.
 - **No native SBOL 2 schema validator.** `sbol downgrade --validate` round-trips the output back through SBOL 3 and validates *that*: a proxy for SBOL 2 structural correctness, not an SBOL 2 spec check.
 
 ## Where to look next

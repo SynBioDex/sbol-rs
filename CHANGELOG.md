@@ -9,6 +9,13 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ### Fixed
 
+- **`sbol-convert`**: a Location with no valid SBOL 3 form on the
+  SubComponent its SequenceAnnotation collapses onto (a `GenericLocation`, or
+  a `Range` ending past its Sequence's elements) is no longer emitted there
+  as a bare `sbol3:Location` or an out-of-bounds Range. The upgrade keeps its
+  SBOL 2 triples, with its SequenceAnnotation's, under the new
+  `backport:sbol2OriginalLocationRdf` predicate and reports
+  `UpgradeWarning::LocationPreservedAsBackport`; the downgrade restores them.
 - **`sbol2` validation**: three behaviours follow the rule catalog.
   `sbol2-10224`–`sbol2-10227` (the kind of object a design, build, test, or
   learn Activity generates) are reported as warnings, as SHOULD-level

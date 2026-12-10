@@ -41,6 +41,13 @@ pub(crate) const BACKPORT_SBOL3_TEMP_SEQUENCE_URI: &str =
 pub(crate) const BACKPORT_SBOL2_LOCATION_SEQUENCE_NULL: &str =
     "https://sbols.org/backport/2_3#sbol2LocationSequenceNull";
 
+/// The SBOL 2 triples of a Location that has no SBOL 3 equivalent on the
+/// SubComponent its SequenceAnnotation collapsed onto, as sorted
+/// [`canonical_nt_line`](crate::upgrade::canonical_nt_line) lines joined by
+/// `\n`. The downgrade parses them back into the SBOL 2 output.
+pub(crate) const BACKPORT_SBOL2_ORIGINAL_LOCATION_RDF: &str =
+    "https://sbols.org/backport/2_3#sbol2OriginalLocationRdf";
+
 /// Marks a `Metadata` child standing in for an SBOL 2 `GenericLocation`
 /// (which has no SBOL 3 Location equivalent).
 pub(crate) const BACKPORT_SBOL2_GENERIC_LOCATION: &str =
